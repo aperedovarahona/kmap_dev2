@@ -232,3 +232,46 @@
   transform: translateY(-2px);
   box-shadow: 0 10px 28px rgba(var(--primary-rgb), 0.55);
 }
+
+/* ---------- Código para padres ---------- */
+.parent-code-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  background: rgba(var(--primary-rgb), 0.07);
+  border: 1px solid rgba(var(--primary-rgb), 0.3);
+}
+.parent-code-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-align: center;
+  color: var(--cyan);
+  padding: 0.55rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(var(--primary-rgb), 0.55);
+  background: rgba(var(--bg-primary-rgb), 0.6);
+  user-select: all;
+}
+.parent-code-help {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.parent-code-copy {
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  color: var(--cyan);
+  background: transparent;
+  border: 1px solid rgba(var(--primary-rgb), 0.45);
+  transition: all 0.2s ease;
+}
+.parent-code-copy:hover {
+  background: rgba(var(--primary-rgb), 0.15);
+}

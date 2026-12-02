@@ -58,6 +58,9 @@ $routes = [
     // Teacher
     'api/teacher/subjects' => ['Teacher', 'subjects'],
 
+    // Apartado Padres (control parental)
+    'api/parents/access' => ['Parents', 'access'],
+
     // Student
     'api/student/enroll' => ['Student', 'enroll'],
     'api/student/subjects' => ['Student', 'subjects'],

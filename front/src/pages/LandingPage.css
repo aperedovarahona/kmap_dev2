@@ -1838,3 +1838,170 @@ button {
     height: 265px !important;
   }
 }
+
+/* ---------- Botón "Padres" (siempre visible, también en móvil) ---------- */
+.btn-nav-parent {
+  padding: .65rem 1.3rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: .95rem;
+  cursor: pointer;
+  background: rgba(var(--accent-rgb), .12);
+  border: 1px solid rgba(var(--accent-rgb), .5);
+  color: var(--text-main);
+  transition: all .3s var(--ease)
+}
+
+.btn-nav-parent:hover {
+  background: rgba(var(--accent-rgb), .25);
+  border-color: var(--purple);
+  transform: translateY(-2px)
+}
+
+/* ---------- Apartado para padres ---------- */
+.landing-parents {
+  padding: 3rem 6% 2rem;
+  max-width: 1100px;
+  margin: 0 auto
+}
+
+.parents-box {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 2.5rem;
+  align-items: center;
+  padding: 3rem;
+  border-radius: 30px;
+  background: linear-gradient(135deg, rgba(157, 80, 255, .12), rgba(0, 119, 254, .1));
+  border: 1px solid rgba(157, 80, 255, .3);
+  transition: opacity .9s var(--ease), transform .9s var(--ease), border-color .3s, box-shadow .3s
+}
+
+.parents-box:hover {
+  border-color: var(--purple);
+  box-shadow: 0 0 45px rgba(157, 80, 255, .18)
+}
+
+.parents-badge {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: .35rem .9rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  color: var(--text-main);
+  background: rgba(157, 80, 255, .18);
+  border: 1px solid rgba(157, 80, 255, .45)
+}
+
+.parents-text .section-title-gradient {
+  text-align: left;
+  margin-bottom: 1rem
+}
+
+.parents-text p {
+  color: var(--text-muted);
+  line-height: 1.7;
+  margin: 0 0 1.2rem
+}
+
+.parents-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: .7rem
+}
+
+.parents-steps li {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  color: var(--text-main);
+  font-size: .95rem
+}
+
+.parents-steps b {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: .8rem;
+  color: #020914;
+  background: var(--g-primary)
+}
+
+.parents-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem
+}
+
+.parents-heat {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: .6rem;
+  padding: 1rem;
+  border-radius: 20px;
+  background: rgba(2, 9, 20, .55);
+  border: 1px solid rgba(var(--primary-rgb), .2)
+}
+
+.heat-cell {
+  padding: .8rem .6rem;
+  border-radius: 12px;
+  text-align: center;
+  font-size: .8rem;
+  font-weight: 800;
+  color: #f8fafc;
+  border: 2px solid
+}
+
+.heat-cell.good {
+  background: #08254a;
+  border-color: var(--cyan)
+}
+
+.heat-cell.mid {
+  background: #2a1a04;
+  border-color: #fbbf24
+}
+
+.heat-cell.bad {
+  background: #380c1d;
+  border-color: #fb7185
+}
+
+.heat-cell.none {
+  background: #1e1038;
+  border-color: #c084fc
+}
+
+.parents-code {
+  text-align: center;
+  padding: .8rem;
+  border-radius: 14px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: .2em;
+  color: var(--cyan);
+  border: 1px dashed rgba(var(--primary-rgb), .55);
+  background: rgba(var(--primary-rgb), .06)
+}
+
+@media (max-width:860px) {
+  .parents-box {
+    grid-template-columns: 1fr;
+    padding: 2rem 1.4rem
+  }
+}
+
+@media (max-width:480px) {
+  .btn-nav-parent {
+    padding: .55rem .9rem;
+    font-size: .85rem
+  }
+}

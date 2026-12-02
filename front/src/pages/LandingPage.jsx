@@ -200,6 +200,9 @@ const LandingPage = () => {
 
         <div className="landing-nav-buttons flex items-center gap-3">
           <ThemeSelector />
+          <button className="btn-nav-parent" onClick={() => navigate('/padres')}>
+            👪 Padres
+          </button>
           {user ? (
             <button className="btn-nav-register" onClick={() => navigate('/panel')}>
               Ir a mi Panel ❯
@@ -362,6 +365,36 @@ const LandingPage = () => {
               <p>{f.text}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* APARTADO PADRES */}
+      <section className="landing-parents" id="padres">
+        <div className="parents-box reveal">
+          <div className="parents-text">
+            <span className="parents-badge">👪 Apartado para padres</span>
+            <h2 className="section-title-gradient">SIGUE EL AVANCE DE TU HIJO, SIN ADIVINAR.</h2>
+            <p>
+              Ingresa el número de estudiante y el código para padres que se genera al inscribirse, y mira el
+              mapa de calor de cada materia: qué temas domina y cuáles necesitan refuerzo.
+            </p>
+            <ul className="parents-steps">
+              <li><b>1</b> Tu hijo/a se inscribe y recibe un código único.</li>
+              <li><b>2</b> Ingresas su número de estudiante y ese código.</li>
+              <li><b>3</b> Ves el mapa de calor de sus asignaturas (solo lectura).</li>
+            </ul>
+            <button className="btn-primary" onClick={() => navigate('/padres')}>
+              Acceder como padre ❯
+            </button>
+          </div>
+          <div className="parents-visual" aria-hidden="true">
+            <div className="parents-heat">
+              {[['Álgebra', 'good'], ['Funciones', 'mid'], ['Límites', 'bad'], ['Derivadas', 'bad'], ['Trigonometría', 'good'], ['Integrales', 'none']].map(([n, c]) => (
+                <span key={n} className={`heat-cell ${c}`}>{n}</span>
+              ))}
+            </div>
+            <div className="parents-code">PAD-7K4M-X92A</div>
+          </div>
         </div>
       </section>
 

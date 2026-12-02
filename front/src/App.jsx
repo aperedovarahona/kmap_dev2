@@ -12,6 +12,7 @@ import TeacherHome from './pages/TeacherHome.jsx';
 import TeacherSubject from './pages/TeacherSubject.jsx';
 import AdminHome from './pages/AdminHome.jsx';
 import LandingPage from './pages/LandingPage.jsx';
+import ParentPortal from './pages/ParentPortal.jsx';
 import StudentSecurityGuard from './components/StudentSecurityGuard.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
@@ -33,6 +34,9 @@ export default function App() {
         <Routes>
           {/* 1. La LandingPage SIEMPRE se muestra primero en la raíz '/' */}
           <Route path="/" element={<LandingPage />} />
+
+          {/* Apartado público para padres/tutores (acceso con SIS + código parental) */}
+          <Route path="/padres" element={<ParentPortal />} />
 
           {/* 2. Login: si el usuario ya está autenticado, va directo a /panel */}
           <Route

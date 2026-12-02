@@ -43,6 +43,12 @@ class Auth extends CI_Controller {
             'mustChangePassword' => $user['mustChangePassword']
         ]);
 
+        // El estudiante recibe su código para padres (si aún no tenía, se genera ahora)
+        if ($user['role'] === 'estudiante') {
+            $user['parentCode'] = $this->Usuario_model->ensure_parent_code($user['id_usuario']);
+        }
+        unset($user['password_hash']); // nunca enviar el hash al navegador
+
         return $this->output
             ->set_status_header(200)
             ->set_content_type('application/json')
@@ -61,22 +67,48 @@ class Auth extends CI_Controller {
         $email = isset($input['correo_electronico']) ? $input['correo_electronico'] : (isset($input['email']) ? $input['email'] : '');
         $password = isset($input['password']) ? $input['password'] : '';
 
-        if (empty($name) || empty($sis) || empty($password)) {
-            return $this->output
-                ->set_status_header(400)
-                ->set_content_type('application/json')
-                ->set_output(json_encode([
-                    'ok' => false,
-                    'message' => 'Nombre completo, código SIS y contraseña son obligatorios.'
-                ]));
+        $name = trim($name);
+        $sis = trim($sis);
+        $email = strtolower(trim($email));
+        $password = trim($password);
+
+        if (!$this->db->is_connected()) {
+            return $this->json_error(503, 'DB_DOWN', 'La base de datos no está disponible.');
+        }
+        if ($name === '' || $sis === '' || $password === '') {
+            return $this->json_error(400, 'MISSING_FIELDS', 'Nombre completo, código SIS y contraseña son obligatorios.');
+        }
+        if (!preg_match('/^\d{6,}$/', $sis)) {
+            return $this->json_error(400, 'INVALID_SIS', 'El código SIS debe tener solo números (mínimo 6).');
+        }
+        if (strlen($password) < 6) {
+            return $this->json_error(400, 'WEAK_PASSWORD', 'La contraseña necesita al menos 6 caracteres.');
+        }
+        if ($email === '') {
+            $email = "{$sis}@est.umss.edu";
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return $this->json_error(400, 'INVALID_EMAIL', 'El correo electrónico no es válido.');
+        }
+        if ($this->Usuario_model->exists_by_sis_or_email($sis, $email)) {
+            return $this->json_error(409, 'DUPLICATE', 'Ese código SIS o correo ya está registrado.');
         }
 
-        $user = $this->Usuario_model->register_student([
-            'nombre_completo' => $name,
+        // Crea el estudiante (con su código parental) y lo inscribe en las materias por defecto
+        $user = $this->Usuario_model->create_student([
+            'nombre' => $name,
             'codigo_sis' => $sis,
-            'correo_electronico' => $email ?: "{$sis}@est.umss.edu",
+            'email' => $email,
             'password' => $password
         ]);
+
+        if (!$user) {
+            $detail = (defined('ENVIRONMENT') && ENVIRONMENT === 'development') ? $this->db->get_error() : null;
+            return $this->json_error(500, 'CREATE_FAILED', 'No se pudo crear la cuenta.', $detail);
+        }
+
+        $user['parentCode'] = $this->Usuario_model->ensure_parent_code($user['id_usuario']);
+        unset($user['password_hash']);
 
         $token = $this->jwt_lib->sign([
             'sub' => $user['id_usuario'],
@@ -142,5 +174,16 @@ class Auth extends CI_Controller {
                 'ok' => true,
                 'message' => 'Contraseña actualizada correctamente.'
             ]));
+    }
+
+    protected function json_error($status, $code, $message, $detail = null) {
+        $body = ['ok' => false, 'code' => $code, 'message' => $message];
+        if ($detail) {
+            $body['detail'] = $detail; // solo en desarrollo: ayuda a diagnosticar (ej. falta la migración)
+        }
+        return $this->output
+            ->set_status_header($status)
+            ->set_content_type('application/json')
+            ->set_output(json_encode($body, JSON_UNESCAPED_UNICODE));
     }
 }

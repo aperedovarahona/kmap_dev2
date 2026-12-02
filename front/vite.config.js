@@ -6,7 +6,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:4000',
+      // xfwd: el backend recibe la IP real del cliente (necesaria para limitar intentos fallidos)
+      '/api': { target: 'http://localhost:4000', xfwd: true },
       '/uploads': 'http://localhost:4000',
     },
   },

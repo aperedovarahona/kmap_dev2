@@ -58,3 +58,30 @@ Si deseas correr únicamente el servidor backend:
 php -S 0.0.0.0:4000 router.php
 ```
 *(Nota: El comando global `npm run dev` desde `front/` o la raíz ya levanta automáticamente este backend junto al frontend).*
+
+---
+
+## 4. Control parental (apartado Padres)
+
+Cada estudiante tiene un código único `PAD-XXXX-XXXX` guardado en MySQL (`usuarios.codigo_parental`).
+Se genera al registrarse (`Usuario_model::create_student`); las cuentas anteriores lo reciben la primera vez
+que inician sesión (`Usuario_model::ensure_parent_code`).
+
+**Base de datos.** Una base nueva ya lo trae (`database/kmap_clean.sql`). Si tu base `kmap` ya existe, ejecuta
+una vez la migración (no borra datos):
+
+```bash
+mysql -u root -p < database/migrations/002_codigo_parental.sql
+```
+
+| Endpoint | Qué hace |
+| --- | --- |
+| `POST /api/auth/register/student` | Crea el estudiante, lo inscribe y devuelve `user.parentCode` |
+| `POST /api/auth/login` | Para estudiantes devuelve además `user.parentCode` |
+| `POST /api/parents/access` | Body `{ "sis", "code" }`. Si coinciden devuelve **solo** las materias, el grafo y los intentos de ese estudiante |
+
+**Seguridad del acceso de padres**
+- El código **no** está en `/api/kmap/state` a propósito: ese endpoint es público.
+- Se bloquea tras 5 intentos fallidos por IP (o 15 por SIS) en 10 minutos (`accesos_padres`, respuesta `429`).
+- Si la tabla `accesos_padres` no existe, el acceso se rechaza (`SETUP_INCOMPLETE`) en vez de quedar sin límite.
+- Detrás de un proxy local, la IP real se toma de `X-Forwarded-For` (Vite ya lo envía con `xfwd: true`).

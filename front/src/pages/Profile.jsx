@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../auth.jsx';
 import { update } from '../lib/db.js';
+import { fetchMyParentCode, getCachedParentCode } from '../lib/parentApi.js';
 import { fail, ok } from '../alerts.js';
 import Page from '../components/Page.jsx';
 import {
@@ -100,6 +101,27 @@ export default function Profile() {
   const [f, setF] = useState({ cur: '', next: '', rep: '' });
   const [show, setShow] = useState({ cur: false, next: false, rep: false });
 
+  // Código para padres: viene de MySQL (el backend lo genera si el estudiante aún no tenía)
+  const isStudent = user.role === 'estudiante';
+  const cached = user.parentCode || getCachedParentCode(user.id);
+  const [parentCode, setParentCode] = useState(cached);
+  const [codeStatus, setCodeStatus] = useState(cached ? 'ok' : 'loading'); // loading | ok | error
+  useEffect(() => {
+    if (!isStudent) return undefined;
+    let alive = true;
+    fetchMyParentCode(user)
+      .then((c) => {
+        if (!alive) return;
+        setParentCode(c);
+        setCodeStatus(c ? 'ok' : 'error');
+      })
+      .catch(() => alive && setCodeStatus((s) => (s === 'ok' ? s : 'error')));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.id]);
+
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const toggle = (k) => () => setShow((s) => ({ ...s, [k]: !s[k] }));
 
@@ -118,6 +140,15 @@ export default function Profile() {
       user.avatar = iconOrNull;
     }
     ok('Avatar actualizado', 'Tu nuevo icono de perfil ha sido guardado con éxito.');
+  };
+
+  const copyParentCode = async () => {
+    try {
+      await navigator.clipboard.writeText(parentCode);
+      ok('Código copiado', 'Compártelo con tu padre, madre o tutor.');
+    } catch {
+      fail('No se pudo copiar automáticamente. Selecciona el código y cópialo a mano.');
+    }
   };
 
   const submit = (e) => {
@@ -184,6 +215,35 @@ export default function Profile() {
               <span>Acceso seguro</span>
             </span>
           </div>
+
+          {/* Código para padres / control parental */}
+          {isStudent && (
+            <div className="parent-code-box">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-white tracking-wider uppercase">
+                  👪 Código para padres
+                </span>
+                {codeStatus === 'ok' && (
+                  <button type="button" className="parent-code-copy" onClick={copyParentCode}>
+                    Copiar
+                  </button>
+                )}
+              </div>
+              <div className="parent-code-value">
+                {codeStatus === 'ok' ? parentCode : codeStatus === 'loading' ? 'Generando…' : '— — — —'}
+              </div>
+              {codeStatus === 'error' && (
+                <p className="parent-code-help" style={{ color: '#fb7185' }}>
+                  No se pudo obtener tu código. Revisa que el servidor esté activo y que tu cuenta exista en la
+                  base de datos; luego recarga esta página.
+                </p>
+              )}
+              <p className="parent-code-help">
+                Tu padre, madre o tutor lo usa junto con tu código SIS en <b>Padres</b> (portada) para ver
+                tu mapa de calor. Solo es de lectura: no puede modificar nada.
+              </p>
+            </div>
+          )}
 
           {/* Galería de Iconos de Perfil Personalizables */}
           <div className="pt-3 border-t border-white/10 flex flex-col gap-2.5">

@@ -11,6 +11,7 @@ USE kmap;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS accesos_padres;
 DROP TABLE IF EXISTS intentos_quiz;
 DROP TABLE IF EXISTS opciones_pregunta;
 DROP TABLE IF EXISTS preguntas;
@@ -33,6 +34,8 @@ CREATE TABLE usuarios (
     apellido VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     codigo_sis VARCHAR(50) NOT NULL UNIQUE,
+    -- Código para el control parental (PAD-XXXX-XXXX). Solo estudiantes; se genera al inscribirse.
+    codigo_parental VARCHAR(20) NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     telefono VARCHAR(30) NULL,
     activo TINYINT(1) NOT NULL DEFAULT 1,
@@ -188,6 +191,21 @@ CREATE TABLE intentos_quiz (
         REFERENCES temas(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ------------------------------------------------------------
+-- 10. ACCESOS DEL APARTADO PADRES (límite de intentos fallidos)
+-- No guarda el código escrito, solo IP, SIS consultado y resultado.
+-- ------------------------------------------------------------
+CREATE TABLE accesos_padres (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    ip VARCHAR(45) NOT NULL,
+    codigo_sis VARCHAR(50) NOT NULL,
+    exito TINYINT(1) NOT NULL DEFAULT 0,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_acc_ip_fecha (ip, fecha),
+    KEY idx_acc_sis_fecha (codigo_sis, fecha)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============================================================
 -- SEMILLAS DE DATOS INICIALES (DEMO Y REALES)
 -- ============================================================
@@ -305,3 +323,55 @@ INSERT INTO intentos_quiz (estudiante_id, tema_id, puntaje, aprobado, duracion_m
 (3, 2, 85.00, 1, 52000),
 (4, 1, 90.00, 1, 48000),
 (5, 1, 40.00, 0, 39000);
+
+-- ============================================================
+-- ESTUDIANTE DE PRUEBA PARA EL CONTROL PARENTAL (solo desarrollo)
+--   SIS 202399999 · contraseña 123456 · código para padres PAD-DEMO-7K4M
+-- Para BORRARLO en producción: DELETE FROM usuarios WHERE codigo_sis = '202399999';
+-- ============================================================
+-- Estudiante demo (si ya existe, no se duplica)
+INSERT IGNORE INTO usuarios
+    (rol, nombre, apellido, email, codigo_sis, password_hash, telefono, activo)
+VALUES
+    ('estudiante', 'Mateo', 'Demo Padres', 'padres.demo@est.umss.edu', '202399999',
+     '$2b$12$demoEstudianteHashKey0099', NULL, 1);
+
+-- 2) Código para padres fijo y legible (para poder probar fácilmente)
+UPDATE usuarios
+   SET codigo_parental = 'PAD-DEMO-7K4M', activo = 1
+ WHERE codigo_sis = '202399999';
+
+SET @demo := (SELECT id FROM usuarios WHERE codigo_sis = '202399999' LIMIT 1);
+
+-- 3) Inscrito en las 3 materias
+INSERT IGNORE INTO inscripciones (materia_id, estudiante_id, estado) VALUES
+    (1, @demo, 'activo'),
+    (2, @demo, 'activo'),
+    (3, @demo, 'activo');
+
+-- 4) Notas de ejemplo (se reemplazan en cada ejecución).
+--    El mapa de calor usa la MEJOR nota por tema:
+--      >= 71 cian (dominado) · 51-70 ámbar (en progreso) · < 51 rojo (reforzar) · sin intento = violeta
+DELETE FROM intentos_quiz WHERE estudiante_id = @demo;
+
+INSERT INTO intentos_quiz (estudiante_id, tema_id, puntaje, aprobado, duracion_ms, fecha) VALUES
+    -- Bases de Datos (temas 1-6)
+    (@demo,  1, 70.00, 1, 61000, NOW() - INTERVAL 12 DAY),
+    (@demo,  1, 92.00, 1, 47000, NOW() - INTERVAL 9 DAY),   -- mejor nota: 92 (dominado)
+    (@demo,  2, 78.00, 1, 55000, NOW() - INTERVAL 8 DAY),   -- dominado
+    (@demo,  3, 65.00, 1, 58000, NOW() - INTERVAL 7 DAY),   -- en progreso
+    (@demo,  4, 30.00, 0, 70000, NOW() - INTERVAL 6 DAY),
+    (@demo,  4, 38.00, 0, 66000, NOW() - INTERVAL 3 DAY),   -- mejor nota: 38 (reforzar)
+    (@demo,  5, 55.00, 1, 63000, NOW() - INTERVAL 2 DAY),   -- en progreso
+    -- tema 6 sin intentos: "sin evaluar"
+
+    -- Programación I (temas 7-11)
+    (@demo,  7, 88.00, 1, 42000, NOW() - INTERVAL 11 DAY),  -- dominado
+    (@demo,  8, 72.00, 1, 50000, NOW() - INTERVAL 5 DAY),   -- dominado
+    (@demo,  9, 45.00, 0, 68000, NOW() - INTERVAL 1 DAY),   -- reforzar
+    -- temas 10 y 11 sin intentos
+
+    -- Álgebra Lineal (temas 12-14)
+    (@demo, 12, 60.00, 1, 57000, NOW() - INTERVAL 10 DAY),  -- en progreso
+    (@demo, 13, 30.00, 0, 72000, NOW() - INTERVAL 4 DAY);  -- reforzar
+    -- tema 14 sin intentos

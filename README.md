@@ -4,6 +4,24 @@ Plataforma educativa web basada en grafos de conocimiento, diagnóstico de prerr
 
 ---
 
+## ⚡ Inicio rápido (con control parental)
+
+1. **Base de datos** (MySQL/XAMPP encendido): importa **`database/kmap_clean.sql`**. Crea la base `kmap`, el esquema
+   y los datos de demostración, incluido un estudiante de prueba. *(Si ya tienes datos que conservar, no lo uses:
+   borra las tablas. Ejecuta en su lugar `database/migrations/002_codigo_parental.sql` y `003_estudiante_demo_padres.sql`.)*
+2. **Dependencias:** `npm install` en la raíz (instala también `front/`).
+3. **Arrancar:** `npm run dev` y abre <http://localhost:5173>.
+
+| Qué probar | Cómo |
+| --- | --- |
+| Apartado de padres | Botón **👪 Padres** de la portada (o `/padres`). SIS `202399999` · código `PAD-DEMO-7K4M` |
+| Estudiante de prueba | Ingreso estudiante: `202399999` · contraseña `123456`. El código aparece en **Mi Perfil** |
+| Estudiante nuevo | Crear cuenta: recibe su propio código `PAD-XXXX-XXXX` al registrarse |
+
+Detalles técnicos del control parental: `backend/README.md` (sección 4).
+
+---
+
 ## 1. Arquitectura General del Repositorio
 
 El proyecto se encuentra organizado en tres módulos independientes, limpios y autodocumentados:

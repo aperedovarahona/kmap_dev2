@@ -28,11 +28,22 @@ export default function Login() {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const reg = role === 'estudiante' && mode === 'register';
 
-  const submit = (e) => {
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     try {
-      const u = reg ? register(f) : login(role, f.ident, f.password);
-      if (u.mustChange)
+      const u = reg ? await register(f) : login(role, f.ident, f.password);
+      if (reg && u.parentCode)
+        info(
+          '¡Cuenta creada! 🎉',
+          `<p style="margin-bottom:10px">Este es tu <b>código para padres</b>. Compártelo con tu padre, madre o tutor para que pueda ver tu progreso en el apartado <b>Padres</b>:</p>` +
+            `<div style="font-size:26px;font-weight:800;letter-spacing:3px;color:#00f2fe;padding:12px;border:1px dashed #00f2fe;border-radius:12px">${u.parentCode}</div>` +
+            `<p style="margin-top:10px;font-size:13px;opacity:.8">Siempre podrás volver a verlo en <b>Mi Perfil</b>.</p>`
+        );
+      else if (u.mustChange)
         info(
           'Contraseña por defecto',
           'Tu contraseña inicial es tu carnet. Cámbiala desde <b>Mi Perfil</b>.'
@@ -40,6 +51,8 @@ export default function Login() {
       nav('/panel');
     } catch (err) {
       fail(err.message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -207,8 +220,8 @@ export default function Login() {
               />
             )}
 
-            <button type="submit" className="btn w-full mt-1">
-              {reg ? 'Crear cuenta ❯' : 'Iniciar sesión ❯'}
+            <button type="submit" className="btn w-full mt-1" disabled={busy}>
+              {busy ? 'Un momento…' : reg ? 'Crear cuenta ❯' : 'Iniciar sesión ❯'}
             </button>
 
             {role === 'estudiante' && (

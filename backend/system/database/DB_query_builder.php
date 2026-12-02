@@ -276,13 +276,25 @@ class CI_DB_query_builder {
     }
 
     public function insert($table, $data = []) {
+        return $this->perform_insert($table, $data, 'INSERT');
+    }
+
+    /**
+     * INSERT IGNORE: no falla si la fila ya existe (clave única duplicada).
+     * Lo usan Usuario_model, Kmap_model y Tema_model para inscripciones y requisitos.
+     */
+    public function insert_ignore($table, $data = []) {
+        return $this->perform_insert($table, $data, 'INSERT IGNORE');
+    }
+
+    protected function perform_insert($table, $data, $verb) {
         if (empty($data)) return false;
 
         $fields = array_keys($data);
         $escaped_fields = array_map(function($f) { return "`{$f}`"; }, $fields);
         $placeholders = array_fill(0, count($fields), '?');
 
-        $sql = "INSERT INTO `{$table}` (" . implode(', ', $escaped_fields) . ") VALUES (" . implode(', ', $placeholders) . ")";
+        $sql = "{$verb} INTO `{$table}` (" . implode(', ', $escaped_fields) . ") VALUES (" . implode(', ', $placeholders) . ")";
         $this->last_query = $sql;
 
         if (!$this->connected || !$this->pdo) {

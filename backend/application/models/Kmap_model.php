@@ -226,6 +226,82 @@ class Kmap_model extends CI_Model {
         return $attempts;
     }
 
+    /**
+     * Datos mínimos de UN estudiante para el apartado Padres: sus materias, el grafo
+     * de esas materias y sus intentos de quiz. A propósito NO incluye usuarios,
+     * contraseñas, códigos de matriculación, materiales ni preguntas.
+     */
+    public function get_student_snapshot($student_id) {
+        $sid = (string) $student_id;
+
+        $enrollments = [];
+        foreach ($this->load_enrollments() as $e) {
+            if ($e['userId'] === $sid && $e['status'] !== 'retirado') {
+                $enrollments[] = ['id' => $e['id'], 'userId' => $sid, 'subjectId' => $e['subjectId']];
+            }
+        }
+        $subject_ids = array_column($enrollments, 'subjectId');
+
+        $subjects = [];
+        foreach ($this->load_subjects() as $s) {
+            if (in_array($s['id'], $subject_ids, true)) {
+                $subjects[] = [
+                    'id' => $s['id'],
+                    'name' => $s['name'],
+                    'desc' => $s['desc'],
+                    'icon' => $s['icon'],
+                    'theme' => $s['theme'],
+                    'teacherName' => $s['teacherName']
+                ];
+            }
+        }
+
+        $topics = [];
+        foreach ($this->load_topics() as $t) {
+            if (in_array($t['subjectId'], $subject_ids, true)) {
+                $topics[] = [
+                    'id' => $t['id'],
+                    'subjectId' => $t['subjectId'],
+                    'name' => $t['name'],
+                    'desc' => $t['desc'],
+                    'x' => $t['x'],
+                    'y' => $t['y'],
+                    'level' => $t['level']
+                ];
+            }
+        }
+        $topic_ids = array_column($topics, 'id');
+
+        $edges = [];
+        foreach ($this->load_edges() as $ed) {
+            if (in_array($ed['subjectId'], $subject_ids, true)) {
+                $edges[] = $ed;
+            }
+        }
+
+        $attempts = [];
+        foreach ($this->load_attempts() as $a) {
+            if ($a['userId'] === $sid && in_array($a['topicId'], $topic_ids, true)) {
+                $attempts[] = [
+                    'id' => $a['id'],
+                    'userId' => $sid,
+                    'topicId' => $a['topicId'],
+                    'score' => $a['score'],
+                    'passed' => $a['passed'],
+                    'date' => $a['date']
+                ];
+            }
+        }
+
+        return [
+            'subjects' => $subjects,
+            'topics' => $topics,
+            'edges' => $edges,
+            'enrollments' => $enrollments,
+            'attempts' => $attempts
+        ];
+    }
+
     public function sync_state($state) {
         if (!is_array($state)) return $this->get_state();
 
