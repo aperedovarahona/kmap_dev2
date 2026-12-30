@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../auth.jsx';
 import { genCode, update, useDb } from '../lib/db.js';
 import { ask, ok } from '../alerts.js';
@@ -197,17 +198,46 @@ export default function TeacherSubject() {
         </button>
       </div>
       <Tabs
+        layoutId="teacher-subject-tabs"
         tabs={[
-          ['grafo', 'Editor de grafo'],
-          ['temas', 'Temas y quiz'],
-          ['calor', 'Mapa de calor'],
+          [
+            'grafo',
+            <span key="t-grafo" className="inline-flex items-center gap-1.5">
+              <KnowledgeNetIcon className="w-4 h-4 icon-magnify" />
+              <span>Editor de grafo</span>
+            </span>,
+          ],
+          [
+            'temas',
+            <span key="t-temas" className="inline-flex items-center gap-1.5">
+              <QuizQuizIcon className="w-4 h-4 icon-magnify" />
+              <span>Temas y quiz</span>
+            </span>,
+          ],
+          [
+            'calor',
+            <span key="t-calor" className="inline-flex items-center gap-1.5">
+              <FireIcon className="w-4 h-4 icon-magnify" />
+              <span>Mapa de calor</span>
+            </span>,
+          ],
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'grafo' && <GraphEditor subjectId={id} />}
-      {tab === 'temas' && <TopicsManager subjectId={id} />}
-      {tab === 'calor' && <HeatPanel subjectId={id} />}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={tab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {tab === 'grafo' && <GraphEditor subjectId={id} />}
+          {tab === 'temas' && <TopicsManager subjectId={id} />}
+          {tab === 'calor' && <HeatPanel subjectId={id} />}
+        </motion.div>
+      </AnimatePresence>
     </Page>
   );
 }

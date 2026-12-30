@@ -489,7 +489,7 @@ export default function Quiz() {
                       className={`group cursor-pointer w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl border text-left text-sm transition-all duration-200 ${
                         active
                           ? 'text-white scale-[1.01]'
-                          : 'bg-[#041022]/80 text-blue-100 hover:translate-x-1.5 active:scale-[0.99]'
+                          : 'bg-[#041022]/80 text-blue-100 hover:bg-sky-400/10'
                       }`}
                       style={
                         active

@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import BackgroundWatermarks from './components/BackgroundWatermarks.jsx';
@@ -15,32 +16,58 @@ import LandingPage from './pages/LandingPage.jsx';
 import StudentSecurityGuard from './components/StudentSecurityGuard.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
+const CrossfadeView = ({ viewKey, children }) => (
+  <motion.div
+    key={viewKey}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+    className="w-full min-h-screen"
+  >
+    {children}
+  </motion.div>
+);
+
 export default function App() {
   const { user } = useAuth();
+  const location = useLocation();
 
   return (
     <>
       <StudentSecurityGuard active={user?.role === 'estudiante'} />
 
-      {/* Luces ambientales de fondo */}
+      {/* Gradient Mesh Académico animado de fondo */}
+      <div className="academic-mesh-layer" aria-hidden="true" />
       <div className="aurora-top-left" aria-hidden="true" />
       <div className="aurora-bottom-right" aria-hidden="true" />
 
-      {/* Marcas de agua: BIT, Σ, π, { }, √x, A, 01 + marcos y órbitas */}
+      {/* Marcas de agua académicas */}
       <BackgroundWatermarks />
 
       <ErrorBoundary>
         <Routes>
-          {/* 1. La LandingPage SIEMPRE se muestra primero en la raíz '/' */}
-          <Route path="/" element={<LandingPage />} />
-
-          {/* 2. Login: si el usuario ya está autenticado, va directo a /panel */}
           <Route
-            path="/login"
-            element={user ? <Navigate to="/panel" replace /> : <Login />}
+            path="/"
+            element={
+              <CrossfadeView viewKey={`landing-${location.key}`}>
+                <LandingPage />
+              </CrossfadeView>
+            }
           />
 
-          {/* 3. Rutas privadas bajo Layout (protegidas) */}
+          <Route
+            path="/login"
+            element={
+              user ? (
+                <Navigate to="/panel" replace />
+              ) : (
+                <CrossfadeView viewKey={`login-${location.key}`}>
+                  <Login />
+                </CrossfadeView>
+              )
+            }
+          />
+
           <Route element={user ? <Layout /> : <Navigate to="/login" replace />}>
             <Route
               path="/panel"
@@ -70,7 +97,6 @@ export default function App() {
             <Route path="/perfil" element={<Profile />} />
           </Route>
 
-          {/* Cualquier otra ruta manda a la LandingPage */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </ErrorBoundary>

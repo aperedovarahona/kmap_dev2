@@ -5,13 +5,16 @@ const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
 
 function matchesUser(u, k, pass) {
-  const validPasswords = [u.password, ...(u.altPasswords || [])].filter(Boolean);
-  if (!validPasswords.includes(pass)) return false;
+  const validPasswords = [u.password, ...(u.altPasswords || [])]
+    .filter(Boolean)
+    .map((x) => String(x));
+  if (!validPasswords.includes(String(pass))) return false;
   const identifiers = [
     u.sis,
     u.email,
     ...(u.altEmails || []),
     u.name,
+    ...(u.altNames || []),
     u.username,
     u.carnet,
     u.role,

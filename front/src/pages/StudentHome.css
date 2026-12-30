@@ -97,7 +97,6 @@
   background: rgba(var(--primary-rgb), 0.15);
   border-color: var(--cyan);
   box-shadow: 0 0 14px rgba(var(--primary-rgb), 0.3);
-  transform: translateX(2px);
 }
 
 /* ---------- Grilla de Materias y Tarjetas ---------- */
@@ -146,14 +145,12 @@
 }
 
 .subject-card:hover {
-  transform: translateY(-6px) scale(1.02);
-  border-color: rgba(var(--primary-rgb), 0.6);
-  box-shadow: 0 12px 32px rgba(0, 10, 32, 0.7), 0 0 24px rgba(var(--primary-rgb), 0.45);
+  border-color: rgba(var(--primary-rgb), 0.55);
+  box-shadow: 0 16px 38px rgba(2, 6, 23, 0.65), 0 0 24px rgba(var(--primary-rgb), 0.22);
 }
 
 .subject-card:active {
-  transform: scale(0.97);
-  transition: transform 0.1s ease;
+  filter: brightness(0.98);
 }
 
 .card-watermark {
@@ -377,7 +374,7 @@
 }
 
 .btn-card-action:active {
-  transform: scale(0.96);
+  filter: brightness(0.96);
 }
 
 /* ---------- Widgets de la Columna Derecha ---------- */
@@ -411,7 +408,6 @@
 .widget-card:hover {
   border-color: rgba(var(--primary-rgb), 0.5);
   box-shadow: 0 10px 30px rgba(0, 10, 32, 0.65), 0 0 15px rgba(var(--primary-rgb), 0.25);
-  transform: translateY(-2px);
 }
 
 /* Tarjeta de Acceso */
@@ -478,9 +474,8 @@
 }
 
 .access-renew-link:hover {
-  color: #00f2fe;
-  text-shadow: 0 0 8px rgba(0, 242, 254, 0.6);
-  transform: translateX(2px);
+  color: #38bdf8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
 }
 
 .access-info-row {
@@ -692,9 +687,8 @@
 }
 
 .join-btn-submit:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 30px rgba(var(--primary-rgb), 0.7);
-  filter: brightness(1.1);
+  box-shadow: var(--neu-primary-shadow-hover);
+  filter: brightness(1.06);
 }
 
 .join-btn-submit:hover span:last-child {
@@ -702,7 +696,7 @@
 }
 
 .join-btn-submit:active {
-  transform: scale(0.96);
+  box-shadow: var(--neu-primary-shadow-active);
 }
 
 /* ---------- Responsividad de StudentHome ---------- */

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Robot Mascot (robot-mascota.js) 2D Interactive Pet & Snow
+   Robot Mascot (robot-mascota.js) 2D Interactive Pet
    Componente: front/src/components/RobotMascot.jsx
    ========================================================================== */
 
@@ -67,41 +67,6 @@
 .pet-bubble.show {
   opacity: 1;
   transform: translateY(0);
-}
-
-.pet-snow-layer {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 99998;
-  overflow: hidden;
-}
-
-.pet-snow-flake {
-  position: fixed;
-  top: -16px;
-  color: #e0f2fe;
-  text-shadow: 0 0 6px rgba(186, 230, 253, 0.85);
-  pointer-events: none;
-  user-select: none;
-  animation: petSnowFall linear forwards;
-}
-
-@keyframes petSnowFall {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-    opacity: 0.95;
-  }
-
-  50% {
-    transform: translate3d(var(--drift, 14px), 50vh, 0) rotate(180deg);
-    opacity: 0.9;
-  }
-
-  100% {
-    transform: translate3d(calc(var(--drift, 14px) * -0.5), 105vh, 0) rotate(360deg);
-    opacity: 0;
-  }
 }
 
 #rig-root {
@@ -201,8 +166,7 @@
 
 /* Ocultar mascota flotante automáticamente en pantallas pequeñas */
 @media (max-width: 1024px) {
-  #pet-2d:not(.pet-inline),
-  .pet-snow-layer {
+  #pet-2d:not(.pet-inline) {
     display: none !important;
   }
 }

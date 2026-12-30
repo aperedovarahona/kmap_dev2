@@ -144,8 +144,11 @@ export default function Profile() {
 
   const initial = (user.name || '?').trim().charAt(0).toUpperCase();
 
+  const roleLabel =
+    user.role === 'admin' ? 'Admin' : user.role === 'docente' ? 'Docente' : 'Panel Estudiante';
+
   return (
-    <Page crumb="KMapGraph › Perfil" title="Mi perfil">
+    <Page crumb={`${roleLabel} › Perfil`} title="Mi perfil">
       <div className="profile-grid">
         {/* ---------- Tarjeta de identidad y Avatar ---------- */}
         <motion.div
@@ -205,7 +208,7 @@ export default function Profile() {
                     key={av.id}
                     type="button"
                     onClick={() => selectAvatar(av.icon)}
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-all duration-200 cursor-pointer border"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-all duration-200 cursor-pointer border icon-magnify"
                     style={{
                       background: isSelected
                         ? 'rgba(var(--primary-rgb), 0.25)'
@@ -214,10 +217,9 @@ export default function Profile() {
                         ? 'var(--cyan)'
                         : 'rgba(255, 255, 255, 0.1)',
                       boxShadow: isSelected
-                        ? '0 0 12px rgba(var(--primary-rgb), 0.5)'
+                        ? '0 0 12px rgba(var(--primary-rgb), 0.4)'
                         : 'none',
-                      transform: isSelected ? 'scale(1.1)' : 'scale(1)',
-                      color: isSelected ? 'var(--cyan)' : '#8da6c9',
+                      color: isSelected ? 'var(--cyan)' : '#94a3b8',
                     }}
                     title={av.label}
                   >

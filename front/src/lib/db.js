@@ -31,7 +31,8 @@ function seed() {
     {
       id: 'u-doc',
       role: 'docente',
-      name: 'Prof. Rivera',
+      name: 'Prof. Carlos Rivera',
+      altNames: ['Prof. Rivera'],
       username: 'docente',
       email: 'docente@demo.com',
       altEmails: ['rivera@umss.edu'],

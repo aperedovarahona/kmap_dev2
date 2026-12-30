@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { uid, update, useDb } from '../../lib/db.js';
 import { generateQuizAI, topicsOf } from '../../lib/logic.js';
 import { ask, askForm, base, fail, ok, Swal } from '../../alerts.js';
@@ -90,23 +91,43 @@ export default function TopicsManager({ subjectId }) {
   return (
     <div className="grid gap-3.5 lg:grid-cols-[230px_1fr]">
       <div className="card flex flex-col gap-1 h-fit">
-        <b className="mb-1 text-sm text-cyan-200">Temas de la Materia</b>
-        {topics.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            onClick={() => setTid(x.id)}
-            className={`cursor-pointer text-left px-3 py-2 rounded-xl text-xs sm:text-sm transition-all duration-200 ${
-              x.id === t.id
-                ? 'bg-gradient-to-r from-[#00f2fe] to-sky-400 text-[#021329] font-bold shadow-[0_0_12px_rgba(0,242,254,0.45)]'
-                : 'text-blue-100 hover:bg-cyan-400/15'
-            }`}
-          >
-            {x.name}
-          </button>
-        ))}
+        <b className="mb-1 text-sm text-sky-300">Temas de la Materia</b>
+        {topics.map((x) => {
+          const isSelected = x.id === t.id;
+          return (
+            <button
+              key={x.id}
+              type="button"
+              onClick={() => setTid(x.id)}
+              className="relative cursor-pointer text-left px-3 py-2 rounded-xl text-xs sm:text-sm transition-colors duration-200"
+              style={{ color: isSelected ? '#081020' : '#cbd5e1', fontWeight: isSelected ? 800 : 500 }}
+            >
+              {isSelected && (
+                <motion.span
+                  layoutId="teacher-topic-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl"
+                  style={{
+                    background: 'var(--neu-primary-bg)',
+                    boxShadow: 'var(--neu-primary-shadow)',
+                    zIndex: 0,
+                  }}
+                />
+              )}
+              <span className="relative z-10">{x.name}</span>
+            </button>
+          );
+        })}
       </div>
-      <div className="flex flex-col gap-3">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={t.id}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2 }}
+          className="flex flex-col gap-3"
+        >
         <div className="card flex flex-col gap-2">
           <b className="text-sm text-white">Descripción del tema</b>
           <textarea className="input min-h-[75px]" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Explica de qué trata este tema" />
@@ -162,7 +183,8 @@ export default function TopicsManager({ subjectId }) {
             </div>
           ))}
         </div>
-      </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

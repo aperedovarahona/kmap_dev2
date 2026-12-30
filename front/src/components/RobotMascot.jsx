@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { RobotBotIcon } from './Icons.jsx';
 import './RobotMascot.css';
 
 const MESSAGE_TRIGGER_CLICK = 3;
-const CUSTOM_MESSAGE = '¡Hola! Soy KMAP-BOT, tu tutor de KMapGraph 🚀';
+const CUSTOM_MESSAGE = '¡Hola! Soy KMAP-BOT, tu tutor académico de KMapGraph';
 
 export default function RobotMascot({
   mode = 'floating',
@@ -14,7 +15,6 @@ export default function RobotMascot({
   const [showBubble, setShowBubble] = useState(false);
   const [saluting, setSaluting] = useState(false);
   const [blinking, setBlinking] = useState(false);
-  const [flakes, setFlakes] = useState([]);
   const [hidden, setHidden] = useState(false);
   const [dragging, setDragging] = useState(false);
   // null = posición por defecto (bottom: 18px, right: 20px); { x, y } = posición personalizada al arrastrar
@@ -37,7 +37,7 @@ export default function RobotMascot({
   // Reacción interactiva cuando se selecciona el campo de contraseña
   useEffect(() => {
     if (coveringEyes) {
-      triggerBubble('¡No miro! 🙈', 3000);
+      triggerBubble('Privacidad activa', 3000);
     }
   }, [coveringEyes]);
 
@@ -61,41 +61,14 @@ export default function RobotMascot({
     }, 10);
   };
 
-  const spawnSnow = (count = 24) => {
-    const chars = ['❄', '❅', '•'];
-    const batchId = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-    const created = Array.from({ length: count }, (_, i) => {
-      const duration = 2.4 + Math.random() * 2.2;
-      const delay = Math.random() * 0.45;
-      return {
-        id: `${batchId}-${i}`,
-        char: chars[i % chars.length],
-        left: `${Math.random() * 100}vw`,
-        fontSize: `${10 + Math.random() * 12}px`,
-        animationDuration: `${duration}s`,
-        animationDelay: `${delay}s`,
-        drift: `${(Math.random() * 44 - 22).toFixed(1)}px`,
-        ttl: (duration + delay + 0.25) * 1000,
-      };
-    });
-
-    setFlakes((prev) => [...prev, ...created]);
-    const maxTtl = Math.max(...created.map((f) => f.ttl));
-    setTimeout(() => {
-      const ids = new Set(created.map((f) => f.id));
-      setFlakes((prev) => prev.filter((f) => !ids.has(f.id)));
-    }, maxTtl);
-  };
-
   const handleInteractionClick = () => {
     clickCountRef.current += 1;
-    spawnSnow(24);
 
     if (clickCountRef.current % MESSAGE_TRIGGER_CLICK === 0) {
       triggerSalute();
       triggerBubble(CUSTOM_MESSAGE, 2800);
     } else {
-      const greetings = ['¡Saludos! 🤖', '¡A seguir aprendiendo! ✨', '¡Revisa tu grafo! 🚀'];
+      const greetings = ['¡Saludos!', '¡A seguir aprendiendo!', '¡Revisa tu grafo!'];
       triggerBubble(greetings[clickCountRef.current % greetings.length], 1800);
     }
   };
@@ -202,34 +175,16 @@ export default function RobotMascot({
 
   return (
     <>
-      <div className="pet-snow-layer">
-        {flakes.map((f) => (
-          <span
-            key={f.id}
-            className="pet-snow-flake"
-            style={{
-              left: f.left,
-              fontSize: f.fontSize,
-              animationDuration: f.animationDuration,
-              animationDelay: f.animationDelay,
-              '--drift': f.drift,
-            }}
-          >
-            {f.char}
-          </span>
-        ))}
-      </div>
-
       {/* Ícono flotante para mostrar la mascota cuando está escondida (solo en modo floating) */}
       {hidden && mode === 'floating' ? (
         <button
           type="button"
           onClick={handleShow}
           title="Mostrar mascota Kmap"
-          className="fixed bottom-5 right-5 z-[99999] w-14 h-14 rounded-full bg-gradient-to-br from-[#00f2fe] via-cyan-400 to-[#0077fe] text-[#021226] border-2 border-white shadow-[0_0_25px_rgba(0,242,254,0.75)] hover:scale-110 hover:-translate-y-1 active:scale-95 transition-all duration-200 grid place-items-center cursor-pointer group"
+          className="fixed bottom-5 right-5 z-[99999] w-14 h-14 rounded-full btn border border-white/25 transition-all duration-200 grid place-items-center cursor-pointer group"
         >
-          <span className="text-2xl group-hover:rotate-12 transition-transform">🤖</span>
-          <span className="absolute right-full mr-3 px-3 py-1 rounded-xl bg-[#071a38] border border-cyan-300/70 text-cyan-200 text-xs font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity shadow-lg">
+          <RobotBotIcon className="w-6 h-6 icon-magnify" />
+          <span className="absolute right-full mr-3 px-3 py-1 rounded-xl bg-slate-900/95 border border-sky-400/40 text-sky-200 text-xs font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity shadow-lg">
             Mostrar mascota
           </span>
         </button>
@@ -328,16 +283,6 @@ export default function RobotMascot({
               <linearGradient id="cyanTrimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" style={{ stopColor: 'var(--cyan)' }} />
                 <stop offset="100%" style={{ stopColor: 'var(--blue)' }} />
-              </linearGradient>
-              <linearGradient id="santaRedGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#ef4444" />
-                <stop offset="55%" stopColor="#dc2626" />
-                <stop offset="100%" stopColor="#991b1b" />
-              </linearGradient>
-              <linearGradient id="santaFluffGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="70%" stopColor="#f1f5f9" />
-                <stop offset="100%" stopColor="#cbd5e1" />
               </linearGradient>
             </defs>
             <g id="rig-root">
@@ -782,40 +727,6 @@ export default function RobotMascot({
                   strokeWidth="6.5"
                   strokeLinecap="round"
                 />
-
-                <g id="santa-hat" transform="translate(127, 42) rotate(24)">
-                  <path
-                    d="M -31 -4 C -25 -32, 3 -45, 22 -28 C 33 -18, 37 -4, 38 6 C 32 7, 27 3, 25 -3 C 19 -14, 10 -12, 26 -2 Z"
-                    fill="url(#santaRedGrad)"
-                    stroke="#1e2d3a"
-                    strokeWidth="3.2"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M -21 -12 C -15 -27, -2 -33, 12 -27"
-                    fill="none"
-                    stroke="#fca5a5"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    opacity="0.6"
-                  />
-                  <circle
-                    cx="38"
-                    cy="10"
-                    r="8.5"
-                    fill="url(#santaFluffGrad)"
-                    stroke="#1e2d3a"
-                    strokeWidth="2.8"
-                  />
-                  <circle cx="35.5" cy="7.5" r="2.5" fill="#ffffff" />
-                  <path
-                    d="M -33 -6 C -37 -6, -39 1, -34 5 C -31 8, -23 8, -18 6 C -11 9, -2 9, 4 6 C 11 9, 20 8, 26 5 C 32 4, 34 -3, 29 -6 C 24 -9, 16 -8, 10 -6 C 3 -9, -6 -9, -13 -6 C -20 -9, -28 -8, -33 -6 Z"
-                    fill="url(#santaFluffGrad)"
-                    stroke="#1e2d3a"
-                    strokeWidth="3"
-                    strokeLinejoin="round"
-                  />
-                </g>
               </g>
 
               {/* Brazos tapándose la cara / ojos (delante de la cabeza y visor) */}

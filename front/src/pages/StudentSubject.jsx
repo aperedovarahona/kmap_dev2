@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../auth.jsx';
 import { useDb } from '../lib/db.js';
 import { PASS, bestMap, edgesOf, topicsOf } from '../lib/logic.js';
@@ -7,7 +8,7 @@ import { info } from '../alerts.js';
 import Page from '../components/Page.jsx';
 import KnowledgeGraph, { Legend } from '../components/KnowledgeGraph.jsx';
 import { Empty } from '../components/ui.jsx';
-import { SmartIcon, LinkIcon } from '../components/Icons.jsx';
+import { SmartIcon, LinkIcon, BooksIcon } from '../components/Icons.jsx';
 import './StudentSubject.css';
 
 export default function StudentSubject() {
@@ -101,7 +102,7 @@ export default function StudentSubject() {
                 selected={selectedTopic?.id}
                 onSelect={(tid) => setSelId(tid)}
               />
-              {/* Selector rápido de temas interactivo para móvil/tablet */}
+              {/* Selector rápido de temas interactivo con Shared Element */}
               <div className="flex flex-wrap gap-1.5 mt-2.5">
                 {topics.map((t) => {
                   const active = t.id === selectedTopic?.id;
@@ -110,23 +111,29 @@ export default function StudentSubject() {
                       key={t.id}
                       type="button"
                       onClick={() => setSelId(t.id)}
-                      className={`cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 ${
-                        active
-                          ? 'text-[#021329] scale-105'
-                          : 'bg-[#05132b]/85 border text-white hover:bg-white/10 active:scale-95'
-                      }`}
-                      style={
-                        active
-                          ? {
-                              background: 'var(--g-primary)',
-                              boxShadow: '0 0 15px rgba(var(--primary-rgb), 0.5)',
-                            }
-                          : {
-                              borderColor: 'rgba(var(--primary-rgb), 0.35)',
-                            }
-                      }
+                      className="relative cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-colors duration-200 border"
+                      style={{
+                        color: active ? '#081020' : '#f1f5f9',
+                        borderColor: active ? 'transparent' : 'rgba(148, 163, 184, 0.24)',
+                        background: active ? 'transparent' : 'rgba(15, 23, 42, 0.72)',
+                      }}
                     >
-                      {t.icon || '📘'} {t.name}
+                      {active && (
+                        <motion.span
+                          layoutId="student-topic-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-full"
+                          style={{
+                            background: 'var(--neu-primary-bg)',
+                            boxShadow: 'var(--neu-primary-shadow)',
+                            zIndex: 0,
+                          }}
+                        />
+                      )}
+                      <span className="relative z-10 inline-flex items-center gap-1.5">
+                        <SmartIcon icon={t.icon} name={t.name} className="w-3.5 h-3.5 icon-magnify" />
+                        <span>{t.name}</span>
+                      </span>
                     </button>
                   );
                 })}
@@ -137,82 +144,91 @@ export default function StudentSubject() {
           )}
         </div>
 
-        {/* Columna derecha: Información del Tema seleccionado */}
-        {selectedTopic && (
-          <div className="card-glow flex flex-col justify-between gap-4">
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 text-cyan-300 text-sm font-extrabold border-b border-sky-400/35 pb-2.5">
-                <span>📖</span>
-                <span>Información del Tema</span>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xl sm:text-2xl font-black text-white">
-                    {selectedTopic.name}
-                  </h3>
-                  {values[selectedTopic.id] != null && (
-                    <span
-                      className={`px-3 py-0.5 rounded-full text-xs font-extrabold ${
-                        values[selectedTopic.id] >= PASS
-                          ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/60 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
-                          : 'bg-rose-500/25 text-rose-200 border border-rose-400/60 shadow-[0_0_12px_rgba(244,63,94,0.3)]'
-                      }`}
-                    >
-                      {values[selectedTopic.id]}%
-                    </span>
-                  )}
+        {/* Columna derecha: Información del Tema seleccionado con Crossfade */}
+        <AnimatePresence mode="wait">
+          {selectedTopic && (
+            <motion.div
+              key={selectedTopic.id}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+              className="card-glow flex flex-col justify-between gap-4"
+            >
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2 text-sky-300 text-sm font-extrabold border-b border-slate-400/20 pb-2.5">
+                  <BooksIcon className="w-4 h-4 icon-magnify" />
+                  <span>Información del Tema</span>
                 </div>
-                <p className="text-sm text-blue-50/90 leading-relaxed mt-2">
-                  {selectedTopic.desc ||
-                    'Explora los conceptos fundamentales y recursos prácticos de este tema para avanzar en el mapa.'}
-                </p>
-              </div>
 
-              <div className="mt-2">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-cyan-300 mb-2.5">
-                  <span>📖</span>
-                  <span>Recursos</span>
-                </div>
-                <div className="flex flex-col gap-2">
-                  {(selectedTopic.materials || []).length ? (
-                    selectedTopic.materials.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => openMaterial(m)}
-                        className="cursor-pointer w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#05132b]/90 border border-sky-400/40 hover:border-cyan-300 hover:bg-cyan-400/15 hover:scale-[1.02] active:scale-95 text-left text-sm transition-all duration-200"
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xl sm:text-2xl font-black text-white">
+                      {selectedTopic.name}
+                    </h3>
+                    {values[selectedTopic.id] != null && (
+                      <span
+                        className={`px-3 py-0.5 rounded-full text-xs font-extrabold ${
+                          values[selectedTopic.id] >= PASS
+                            ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/60'
+                            : 'bg-rose-500/25 text-rose-200 border border-rose-400/60'
+                        }`}
                       >
-                        {getResourceIcon(m)}
-                        <span className="font-semibold text-white truncate flex-1">{m.title}</span>
-                      </button>
-                    ))
-                  ) : (
-                    <p className="text-xs text-blue-200">Sin recursos adjuntos todavía.</p>
-                  )}
+                        {values[selectedTopic.id]}%
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-slate-200/90 leading-relaxed mt-2">
+                    {selectedTopic.desc ||
+                      'Explora los conceptos fundamentales y recursos prácticos de este tema para avanzar en el mapa.'}
+                  </p>
+                </div>
+
+                <div className="mt-2">
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-sky-300 mb-2.5">
+                    <BooksIcon className="w-4 h-4 icon-magnify" />
+                    <span>Recursos</span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {(selectedTopic.materials || []).length ? (
+                      selectedTopic.materials.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => openMaterial(m)}
+                          className="cursor-pointer w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-900/75 border border-slate-400/25 hover:border-sky-300 hover:bg-sky-400/10 text-left text-sm transition-all duration-200"
+                        >
+                          <span className="icon-magnify">{getResourceIcon(m)}</span>
+                          <span className="font-semibold text-white truncate flex-1">{m.title}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-400">Sin recursos adjuntos todavía.</p>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="pt-2 flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => nav(`/materia/${id}/tema/${selectedTopic.id}/quiz`)}
-                className="btn w-full py-3 text-base"
-              >
-                <span>Iniciar Tema</span>
-                <span>▶</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => nav(`/materia/${id}/tema/${selectedTopic.id}`)}
-                className="btn-ghost w-full py-2 text-xs font-bold text-center"
-              >
-                Ver historial de intentos y detalle →
-              </button>
-            </div>
-          </div>
-        )}
+              <div className="pt-2 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => nav(`/materia/${id}/tema/${selectedTopic.id}/quiz`)}
+                  className="btn w-full py-3 text-base"
+                >
+                  <span>Iniciar Tema</span>
+                  <span>▶</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => nav(`/materia/${id}/tema/${selectedTopic.id}`)}
+                  className="btn-ghost w-full py-2 text-xs font-bold text-center"
+                >
+                  Ver historial de intentos y detalle →
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </Page>
   );

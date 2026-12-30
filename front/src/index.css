@@ -201,7 +201,6 @@ body::after {
   .card:hover {
     border-color: var(--panel-border-hover);
     box-shadow: 0 12px 32px rgba(0, 10, 32, 0.7), var(--glow-cyan-sm);
-    transform: translateY(-2px);
   }
 
   .card-glow {
@@ -228,7 +227,6 @@ body::after {
   .card-glow:hover {
     border-color: var(--cyan-glow);
     box-shadow: 0 14px 38px rgba(0, 10, 34, 0.75), var(--glow-cyan-md);
-    transform: translateY(-2px);
   }
 
   .btn {
@@ -263,7 +261,6 @@ body::after {
 
   .btn:hover {
     background-image: linear-gradient(135deg, #00f2fe 0%, #00b4d8 100%);
-    transform: translateY(-2px) scale(1.02);
     box-shadow: 0 0 28px rgba(0, 242, 254, 0.75);
   }
 
@@ -273,7 +270,7 @@ body::after {
   }
 
   .btn:active {
-    transform: scale(0.96);
+    filter: brightness(0.96);
   }
 
   .btn-pill {
@@ -299,12 +296,11 @@ body::after {
     border-color: transparent;
     color: #021226;
     font-weight: 700;
-    transform: translateY(-2px);
     box-shadow: 0 0 20px rgba(0, 210, 255, 0.45);
   }
 
   .btn-pill:active {
-    transform: scale(0.95);
+    filter: brightness(0.96);
   }
 
   .btn-ghost {
@@ -322,12 +318,11 @@ body::after {
     background-color: rgba(0, 210, 255, 0.15);
     border-color: var(--cyan-glow);
     color: #ffffff;
-    transform: translateY(-2px);
     box-shadow: 0 0 16px rgba(0, 210, 255, 0.25);
   }
 
   .btn-ghost:active {
-    transform: scale(0.95);
+    filter: brightness(0.96);
   }
 
   .input {
@@ -363,14 +358,13 @@ body::after {
   }
 
   .interactive-row:hover {
-    transform: translate(6px, 0);
-    border-color: rgba(0, 242, 254, 0.75);
-    background-color: rgba(0, 210, 255, 0.1);
-    box-shadow: var(--glow-cyan-sm);
+    border-color: rgba(125, 211, 252, 0.55);
+    background-color: rgba(56, 189, 248, 0.1);
+    box-shadow: 0 8px 22px rgba(2, 6, 23, 0.45);
   }
 
   .interactive-row:active {
-    transform: scale(0.99);
+    filter: brightness(0.97);
   }
 }
 

@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { update, useDb } from '../lib/db.js';
+import { uid, update, useDb } from '../lib/db.js';
 import { best, progress, ranking, topicsOf } from '../lib/logic.js';
-import { fail, ok, askSubjectCode } from '../alerts.js'; // SweetAlert2 modal para pedir código de materia
+import { fail, ok, askSubjectCode } from '../alerts.js';
 import Page from '../components/Page.jsx';
 import { Avatar, Empty, ProgressBar } from '../components/ui.jsx';
-import JoinSubjectModal from '../components/JoinSubjectModal.jsx'; // Importamos el nuevo modal
+import JoinSubjectModal from '../components/JoinSubjectModal.jsx';
 import {
-  StudentIcon,
   StarIcon,
   TrophyIcon,
   CheckCircleIcon,
@@ -18,6 +17,7 @@ import {
   ChartBarIcon,
   SmartIcon,
   BooksIcon,
+  SparklesIcon,
 } from '../components/Icons.jsx';
 import './StudentHome.css';
 
@@ -41,29 +41,6 @@ function SubjectWatermark({ type }) {
       </svg>
     );
   }
-  if (type === 'science' || type === 'cyan') {
-    return (
-      <svg className="card-watermark" viewBox="0 0 100 100" fill="none">
-        <polygon points="50,15 75,30 75,60 50,75 25,60 25,30" stroke="var(--cyan)" strokeWidth="2.5" />
-        <circle cx="50" cy="15" r="4" fill="var(--cyan)" />
-        <circle cx="75" cy="30" r="4" fill="var(--cyan)" />
-        <circle cx="75" cy="60" r="4" fill="var(--cyan)" />
-        <circle cx="50" cy="75" r="4" fill="var(--cyan)" />
-        <circle cx="25" cy="60" r="4" fill="var(--cyan)" />
-        <circle cx="25" cy="30" r="4" fill="var(--cyan)" />
-      </svg>
-    );
-  }
-  if (type === 'art') {
-    return (
-      <svg className="card-watermark watermark-art" viewBox="0 0 100 100" fill="none">
-        <path d="M 65 30 C 50 15, 30 25, 40 45 C 20 40, 15 65, 35 70 C 25 85, 55 95, 65 80 C 80 90, 95 70, 85 50 C 95 30, 80 15, 65 30 Z" fill="#ff007f" opacity="0.45" />
-        <circle cx="85" cy="20" r="5" fill="#ff007f" opacity="0.6" />
-        <circle cx="20" cy="30" r="4" fill="var(--cyan)" opacity="0.5" />
-        <circle cx="80" cy="85" r="3" fill="#ffbe0b" opacity="0.7" />
-      </svg>
-    );
-  }
   return (
     <svg className="card-watermark" viewBox="0 0 100 100" fill="none">
       <polygon points="10,35 50,15 90,35" stroke="var(--cyan)" strokeWidth="2.5" />
@@ -77,49 +54,11 @@ function SubjectWatermark({ type }) {
   );
 }
 
-function SubjectIcon({ type }) {
-  // ... (Mantén tu código de SubjectIcon exactamente igual)
-  if (type === 'code' || type === 'blue') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="16 18 22 12 16 6" />
-        <polyline points="8 6 2 12 8 18" />
-      </svg>
-    );
-  }
-  if (type === 'math' || type === 'green') {
-    return (
-      <svg viewBox="0 0 24 24" fill="currentColor">
-        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 14H7v-2h10v2zm0-4H7v-2h10v2zm0-4H7V7h10v2z" />
-      </svg>
-    );
-  }
-  if (type === 'science' || type === 'cyan') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="3" fill="currentColor" />
-        <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)" />
-        <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)" />
-        <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <ellipse cx="12" cy="5" rx="9" ry="3" />
-      <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-      <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-    </svg>
-  );
-}
-
 export default function StudentHome() {
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
-  const vista = sp.get('vista') || 'inicio';
+  const vista = sp.get('vista') || 'materias';
   const [showAllCatalog, setShowAllCatalog] = useState(false);
-  
-  // Nuevo estado para controlar el modal
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
 
   const { user } = useAuth();
@@ -144,12 +83,14 @@ export default function StudentHome() {
     ? (bestScores.reduce((a, b) => a + b, 0) / bestScores.length).toFixed(1)
     : '87.5';
 
-  // Ranking global
+  const overallProgress = mine.length
+    ? Math.round(mine.reduce((acc, s) => acc + progress(db, user.id, s.id), 0) / mine.length)
+    : 0;
+
   const primarySubjectId = mine[0]?.id || 'sub-bd';
   const ranks = ranking(db, primarySubjectId);
   const myRankPos = ranks.findIndex((r) => String(r.user?.id) === String(user.id)) + 1 || 1;
 
-  // Matriculación exclusiva: añade ÚNICAMENTE la materia correspondiente al código ingresado
   const handleJoinWithCode = (code) => {
     setIsJoinModalOpen(false);
     const cleanCode = String(code || '').trim().toUpperCase();
@@ -186,251 +127,374 @@ export default function StudentHome() {
     }
   };
 
+  const kpiCards = [
+    {
+      id: 'materias',
+      label: 'Asignaturas',
+      value: mine.length,
+      accent: 'text-white',
+      Icon: BooksIcon,
+      iconClass: 'text-sky-300',
+    },
+    {
+      id: 'progreso',
+      label: 'Promedio',
+      value: `${avgScore}%`,
+      accent: 'text-sky-300',
+      Icon: StarIcon,
+      iconClass: 'text-amber-400',
+    },
+    {
+      id: 'rank',
+      label: 'Clasificación',
+      value: `#${myRankPos}`,
+      accent: 'text-amber-400',
+      Icon: TrophyIcon,
+      iconClass: 'text-amber-400',
+    },
+    {
+      id: 'cuestionarios',
+      targetVista: 'progreso',
+      label: 'Cuestionarios',
+      value: attemptedTopicIds.length,
+      accent: 'text-emerald-400',
+      Icon: CheckCircleIcon,
+      iconClass: 'text-emerald-400',
+    },
+  ];
+
   return (
     <Page
-      crumb="KMapGraph ❯ Inicio"
+      crumb="Panel Estudiante ❯ Inicio"
       title="KMapGraph"
       actions={
-        <button 
-          type="button" 
-          className="btn-courses text-xs sm:text-sm" 
-          onClick={() => setIsJoinModalOpen(true)} // Abre el nuevo modal
+        <button
+          type="button"
+          className="btn-courses text-xs sm:text-sm"
+          onClick={() => setIsJoinModalOpen(true)}
         >
           <span>＋</span>
           <span>Unirme con código</span>
         </button>
       }
     >
-      {/* Modal renderizado condicionalmente */}
-      <JoinSubjectModal 
-        isOpen={isJoinModalOpen} 
-        onClose={() => setIsJoinModalOpen(false)} 
-        onJoin={handleJoinWithCode} 
+      <JoinSubjectModal
+        isOpen={isJoinModalOpen}
+        onClose={() => setIsJoinModalOpen(false)}
+        onJoin={handleJoinWithCode}
       />
 
       <div className="dashboard-content-grid">
         <section className="center-content-column subjects-section">
-          
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-2">
-            <button type="button" onClick={() => setSp({ vista: 'materias' })} className="widget-card !p-3.5 flex items-center gap-3 text-left cursor-pointer">
-              <div className="access-icon-box !w-10 !h-10 shrink-0">
-                <BooksIcon className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-[11px] text-[#8ca5c9] font-semibold">Asignaturas</div>
-                <div className="text-lg font-extrabold text-white">{mine.length}</div>
-              </div>
-            </button>
-
-            <button type="button" onClick={() => setSp({ vista: 'progreso' })} className="widget-card !p-3.5 flex items-center gap-3 text-left cursor-pointer">
-              <div className="access-icon-box !w-10 !h-10 shrink-0">
-                <StarIcon className="w-5 h-5 text-amber-400" />
-              </div>
-              <div>
-                <div className="text-[11px] text-[#8ca5c9] font-semibold">Promedio</div>
-                <div className="text-lg font-extrabold" style={{ color: 'var(--cyan)' }}>{avgScore}%</div>
-              </div>
-            </button>
-
-            <button type="button" onClick={() => setSp({ vista: 'rank' })} className="widget-card !p-3.5 flex items-center gap-3 text-left cursor-pointer">
-              <div className="access-icon-box !w-10 !h-10 shrink-0">
-                <TrophyIcon className="w-5 h-5 text-yellow-400" />
-              </div>
-              <div>
-                <div className="text-[11px] text-[#8ca5c9] font-semibold">Clasificación</div>
-                <div className="text-lg font-extrabold text-[#ffbe0b]">#{myRankPos}</div>
-              </div>
-            </button>
-
-            <button type="button" onClick={() => setSp({ vista: 'progreso' })} className="widget-card !p-3.5 flex items-center gap-3 text-left cursor-pointer">
-              <div className="access-icon-box !w-10 !h-10 shrink-0">
-                <CheckCircleIcon className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div>
-                <div className="text-[11px] text-[#8ca5c9] font-semibold">Cuestionarios</div>
-                <div className="text-lg font-extrabold text-[#00e676]">
-                  {attemptedTopicIds.length}
+          {/* BENTO GRID SUPERIOR: Resumen Académico (span 5) + KPIs Interactivos (span 7) */}
+          <div className="bento-grid mb-1">
+            {/* Tarjeta Hero de Resumen Académico */}
+            <div className="bento-tile glass-card col-span-12 lg:col-span-5 justify-between gap-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-300 bg-sky-400/10 border border-sky-400/25 px-2.5 py-0.5 rounded-full mb-2">
+                    <SparklesIcon className="w-3.5 h-3.5 icon-magnify" />
+                    Resumen Académico
+                  </span>
+                  <h2 className="text-xl font-extrabold text-white leading-tight">
+                    Hola, {user.name.split(' ')[0]}
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Dominio acumulado en tus rutas de aprendizaje activas.
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-2xl font-black text-gradient-1">{overallProgress}%</div>
+                  <div className="text-[11px] text-slate-400 font-semibold">Avance global</div>
                 </div>
               </div>
-            </button>
+              <ProgressBar value={overallProgress} />
+            </div>
+
+            {/* 4 Tarjetas KPI interactivas con Shared Element indicador de vista activa */}
+            <div className="col-span-12 lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {kpiCards.map((k) => {
+                const target = k.targetVista || k.id;
+                const isSelected =
+                  (k.id === 'materias' && (vista === 'materias' || vista === 'inicio')) ||
+                  (k.id === 'progreso' && vista === 'progreso') ||
+                  (k.id === 'rank' && vista === 'rank');
+                const IconComp = k.Icon;
+
+                return (
+                  <button
+                    key={k.id}
+                    type="button"
+                    onClick={() => setSp(target === 'materias' ? {} : { vista: target })}
+                    className="widget-card glass-card !p-3.5 flex flex-col justify-between items-start gap-3 text-left cursor-pointer relative"
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="student-kpi-active"
+                        transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                        className="absolute inset-0 rounded-[16px] pointer-events-none"
+                        style={{
+                          border: '1.5px solid var(--cyan)',
+                          boxShadow: 'inset 0 0 24px rgba(56, 189, 248, 0.14)',
+                        }}
+                      />
+                    )}
+                    <div className="access-icon-box icon-magnify !w-10 !h-10 shrink-0">
+                      <IconComp className={`w-5 h-5 ${k.iconClass}`} />
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-slate-400 font-semibold">{k.label}</div>
+                      <div className={`text-xl font-extrabold ${k.accent}`}>{k.value}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {vista === 'rank' && (
-            <div className="card-glow mb-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <b className="text-lg flex items-center gap-2 text-white">
-                  <CrownIcon className="w-5 h-5 text-amber-400" />
-                  <span>Clasificación · Ranking General</span>
-                </b>
-                <button type="button" onClick={() => setSp({})} className="btn-ghost text-xs py-1.5 px-3">
-                  Cerrar vista ✕
-                </button>
-              </div>
-              <div className="flex flex-col gap-2">
-                {ranks.map((r, i) => {
-                  const isMe = r.user.id === user.id;
-                  return (
-                    <div
-                      key={r.user.id}
-                      className="interactive-row flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm border"
-                      style={{
-                        background: isMe ? 'rgba(var(--primary-rgb), 0.22)' : 'rgba(var(--bg-secondary-rgb, 3, 13, 30), 0.85)',
-                        borderColor: isMe ? 'var(--cyan)' : 'rgba(var(--primary-rgb), 0.2)',
-                        boxShadow: isMe ? '0 0 20px rgba(var(--primary-rgb), 0.35)' : 'none',
-                      }}
-                    >
-                      <span className="w-8 font-black flex items-center justify-center" style={{ color: 'var(--cyan)' }}>
-                        {i < 3 ? <MedalIcon rank={i + 1} className="w-5 h-5" /> : `#${i + 1}`}
-                      </span>
-                      <Avatar name={r.user.name} size="sm" online={isMe} />
-                      <span className="flex-1 font-bold text-white truncate">
-                        {r.user.name}{' '}
-                        {isMe && <span className="text-xs" style={{ color: 'var(--cyan)' }}>(Tú)</span>}
-                      </span>
-                      <b style={{ color: 'var(--cyan)' }}>{r.points} XP</b>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {vista === 'progreso' && (
-            <div className="card-glow mb-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <b className="text-lg flex items-center gap-2 text-white">
-                  <ChartBarIcon className="w-5 h-5 text-cyan-400" />
-                  <span>Detalle de Mi Progreso</span>
-                </b>
-                <button type="button" onClick={() => setSp({})} className="btn-ghost text-xs py-1.5 px-3">
-                  Cerrar vista ✕
-                </button>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {mine.map((s, idx) => {
-                  const ts = topicsOf(db, s.id);
-                  const p = progress(db, user.id, s.id);
-                  const color = s.theme || ['purple', 'blue', 'green'][idx % 3];
-                  return (
-                    <div
-                      key={s.id}
-                      onClick={() => nav(`/materia/${s.id}`)}
-                      className="interactive-row rounded-xl p-4 border"
-                      style={{
-                        background: 'rgba(var(--bg-secondary-rgb, 3, 13, 30), 0.85)',
-                        borderColor: 'rgba(var(--primary-rgb), 0.3)',
-                      }}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <b className="text-white">{s.name}</b>
-                        <span className="text-xs font-bold" style={{ color: 'var(--cyan)' }}>
-                          {ts.length} temas
+          {/* CROSSFADE ENTRE VISTAS SECUNDARIAS (Ranking / Progreso) */}
+          <AnimatePresence mode="wait">
+            {vista === 'rank' && (
+              <motion.div
+                key="vista-rank"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="card-glow glass-card mb-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <b className="text-lg flex items-center gap-2 text-white">
+                    <CrownIcon className="w-5 h-5 text-amber-400 icon-magnify" />
+                    <span>Clasificación · Ranking General</span>
+                  </b>
+                  <button type="button" onClick={() => setSp({})} className="btn-ghost text-xs py-1.5 px-3">
+                    Cerrar vista ✕
+                  </button>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {ranks.map((r, i) => {
+                    const isMe = r.user.id === user.id;
+                    return (
+                      <div
+                        key={r.user.id}
+                        className="interactive-row flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm border"
+                        style={{
+                          background: isMe ? 'rgba(56, 189, 248, 0.14)' : 'rgba(15, 23, 42, 0.72)',
+                          borderColor: isMe ? 'var(--cyan)' : 'rgba(148, 163, 184, 0.18)',
+                        }}
+                      >
+                        <span className="w-8 font-black flex items-center justify-center" style={{ color: 'var(--cyan)' }}>
+                          {i < 3 ? <MedalIcon rank={i + 1} className="w-5 h-5 icon-magnify" /> : `#${i + 1}`}
                         </span>
+                        <Avatar name={r.user.name} size="sm" online={isMe} />
+                        <span className="flex-1 font-bold text-white truncate">
+                          {r.user.name}{' '}
+                          {isMe && <span className="text-xs" style={{ color: 'var(--cyan)' }}>(Tú)</span>}
+                        </span>
+                        <b style={{ color: 'var(--cyan)' }}>{r.points} XP</b>
                       </div>
-                      <ProgressBar value={p} color={color} />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
 
+            {vista === 'progreso' && (
+              <motion.div
+                key="vista-progreso"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="card-glow glass-card mb-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <b className="text-lg flex items-center gap-2 text-white">
+                    <ChartBarIcon className="w-5 h-5 text-sky-400 icon-magnify" />
+                    <span>Detalle de Mi Progreso</span>
+                  </b>
+                  <button type="button" onClick={() => setSp({})} className="btn-ghost text-xs py-1.5 px-3">
+                    Cerrar vista ✕
+                  </button>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {mine.map((s) => {
+                    const ts = topicsOf(db, s.id);
+                    const p = progress(db, user.id, s.id);
+                    return (
+                      <div
+                        key={s.id}
+                        onClick={() => nav(`/materia/${s.id}`)}
+                        className="interactive-row rounded-xl p-4 border"
+                        style={{
+                          background: 'rgba(15, 23, 42, 0.72)',
+                          borderColor: 'rgba(148, 163, 184, 0.2)',
+                        }}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <b className="text-white">{s.name}</b>
+                          <span className="text-xs font-bold" style={{ color: 'var(--cyan)' }}>
+                            {ts.length} temas
+                          </span>
+                        </div>
+                        <ProgressBar value={p} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* CABECERA DE ASIGNATURAS CON SHARED ELEMENT TOGGLE */}
           <div className="section-header-row">
             <div className="section-title-wrap">
-              <div className="section-header-icon">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z" />
-                </svg>
+              <div className="section-header-icon icon-magnify">
+                <BooksIcon className="w-5 h-5" />
               </div>
               <h2 className="section-title">Mis Asignaturas</h2>
             </div>
-            <button className="btn-view-all" type="button" onClick={() => setShowAllCatalog((prev) => !prev)}>
-              <span>
-                {showAllCatalog
-                  ? 'Ver solo matriculadas'
-                  : availableToJoin.length > 0
-                    ? `Ver todas (+${availableToJoin.length})`
-                    : 'Ver todas'}
-              </span>
-              <span>❯</span>
-            </button>
-          </div>
 
-          {mine.length === 0 ? (
-            <Empty>Aún no tienes asignaturas. Haz clic en «Unirme con código» para empezar.</Empty>
-          ) : (
-            <div className="subjects-grid">
-              {mine.map((s, i) => {
-                const ts = topicsOf(db, s.id);
-                const p = progress(db, user.id, s.id);
-
+            <div
+              className="inline-flex items-center gap-1 p-1 rounded-full border"
+              style={{
+                background: 'rgba(15, 23, 42, 0.72)',
+                borderColor: 'rgba(148, 163, 184, 0.2)',
+                boxShadow: 'inset 2px 2px 6px rgba(2, 6, 23, 0.65)',
+              }}
+            >
+              {[
+                { key: false, label: `Matriculadas (${mine.length})` },
+                { key: true, label: availableToJoin.length > 0 ? `Explorar (+${availableToJoin.length})` : 'Todas' },
+              ].map((opt) => {
+                const active = showAllCatalog === opt.key;
                 return (
-                  <motion.div
-                    key={s.id}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                    onClick={() => nav(`/materia/${s.id}`)}
-                    className="subject-card"
+                  <button
+                    key={String(opt.key)}
+                    type="button"
+                    onClick={() => setShowAllCatalog(opt.key)}
+                    className="relative px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors"
+                    style={{ color: active ? '#081020' : 'var(--text-muted)' }}
                   >
-                    <SubjectWatermark type={s.theme} />
-
-                    <div className="card-icon-badge">
-                      <SmartIcon icon={s.icon} name={s.name} className="w-7 h-7" />
-                    </div>
-
-                    <h3 className="card-title">{s.name}</h3>
-                    <p className="card-subtitle">
-                      {s.desc || `${ts.length} temas`}
-                    </p>
-
-                    <div className="card-progress-wrapper">
-                      <div className="progress-track">
-                        <div className="progress-fill" style={{ width: `${p}%` }} />
-                      </div>
-                      <span className="progress-percentage">{p}%</span>
-                    </div>
-
-                    <button
-                      className="btn-card-action"
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        nav(`/materia/${s.id}`);
-                      }}
-                    >
-                      <span>{p > 0 ? 'Continuar' : 'Comenzar'}</span>
-                      <span>❯</span>
-                    </button>
-                  </motion.div>
+                    {active && (
+                      <motion.span
+                        layoutId="student-catalog-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full"
+                        style={{
+                          background: 'var(--neu-primary-bg)',
+                          boxShadow: 'var(--neu-primary-shadow)',
+                        }}
+                      />
+                    )}
+                    <span className="relative z-10">{opt.label}</span>
+                  </button>
                 );
               })}
-
-              {showAllCatalog &&
-                availableToJoin.map((s) => (
-                  <motion.div
-                    key={s.id}
-                    initial={{ opacity: 0, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="subject-card !border-dashed !border-[#00d2ff]/45"
-                  >
-                    <SubjectWatermark type={s.theme} />
-                    <div className="card-icon-badge">
-                      <SmartIcon icon={s.icon} name={s.name} className="w-7 h-7" />
-                    </div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#00d2ff]/15 text-[#00f2fe] mb-1">
-                      Disponible · Código {s.code}
-                    </span>
-                    <h3 className="card-title">{s.name}</h3>
-                    <p className="card-subtitle">{s.desc}</p>
-                    <button type="button" onClick={() => enrollWithPrompt(s)} className="btn-card-action mt-auto">
-                      <span>Matricularme</span>
-                      <span>❯</span>
-                    </button>
-                  </motion.div>
-                ))}
             </div>
-          )}
+          </div>
+
+          {/* BENTO GRID DE ASIGNATURAS CON CROSSFADE */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={showAllCatalog ? 'catalog-all' : 'catalog-mine'}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22 }}
+            >
+              {mine.length === 0 && !showAllCatalog ? (
+                <Empty>Aún no tienes asignaturas. Haz clic en «Unirme con código» para empezar.</Empty>
+              ) : (
+                <div className="bento-grid">
+                  {mine.map((s, i) => {
+                    const ts = topicsOf(db, s.id);
+                    const p = progress(db, user.id, s.id);
+                    const isFeatured = i === 0 && mine.length > 1;
+
+                    return (
+                      <motion.div
+                        key={s.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.05 }}
+                        onClick={() => nav(`/materia/${s.id}`)}
+                        className={`subject-card glass-card ${
+                          isFeatured
+                            ? 'col-span-12 md:col-span-6 lg:col-span-6 !items-start !text-left !p-6'
+                            : 'col-span-12 sm:col-span-6 lg:col-span-3'
+                        }`}
+                      >
+                        <SubjectWatermark type={s.theme} />
+
+                        <div className={`flex items-center gap-3.5 ${isFeatured ? 'w-full mb-3' : 'flex-col'}`}>
+                          <div className="card-icon-badge icon-magnify !mb-0 shrink-0">
+                            <SmartIcon icon={s.icon} name={s.name} className="w-7 h-7" />
+                          </div>
+                          <div className={isFeatured ? 'flex-1 min-w-0' : ''}>
+                            {isFeatured && (
+                              <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-sky-300 bg-sky-400/10 border border-sky-400/25 px-2 py-0.5 rounded-full mb-1">
+                                Curso principal · {ts.length} temas
+                              </span>
+                            )}
+                            <h3 className="card-title">{s.name}</h3>
+                          </div>
+                        </div>
+
+                        <p className={`card-subtitle ${isFeatured ? '!max-w-none !min-h-0 mb-4' : ''}`}>
+                          {s.desc || `${ts.length} temas`}
+                        </p>
+
+                        <div className="card-progress-wrapper mt-auto">
+                          <div className="progress-track">
+                            <div className="progress-fill" style={{ width: `${p}%` }} />
+                          </div>
+                          <span className="progress-percentage">{p}%</span>
+                        </div>
+
+                        <button
+                          className="btn-card-action"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            nav(`/materia/${s.id}`);
+                          }}
+                        >
+                          <span>{p > 0 ? 'Continuar ruta' : 'Comenzar'}</span>
+                          <span>❯</span>
+                        </button>
+                      </motion.div>
+                    );
+                  })}
+
+                  {showAllCatalog &&
+                    availableToJoin.map((s) => (
+                      <motion.div
+                        key={s.id}
+                        initial={{ opacity: 0, scale: 0.97 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="subject-card glass-card col-span-12 sm:col-span-6 lg:col-span-4 !border-dashed !border-sky-400/35"
+                      >
+                        <SubjectWatermark type={s.theme} />
+                        <div className="card-icon-badge icon-magnify">
+                          <SmartIcon icon={s.icon} name={s.name} className="w-7 h-7" />
+                        </div>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-400/15 text-sky-300 mb-1">
+                          Disponible · Código {s.code}
+                        </span>
+                        <h3 className="card-title">{s.name}</h3>
+                        <p className="card-subtitle">{s.desc}</p>
+                        <button type="button" onClick={() => enrollWithPrompt(s)} className="btn-card-action mt-auto">
+                          <span>Matricularme</span>
+                          <span>❯</span>
+                        </button>
+                      </motion.div>
+                    ))}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </section>
       </div>
     </Page>
